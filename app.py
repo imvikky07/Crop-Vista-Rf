@@ -3,9 +3,7 @@ import pandas as pd
 import numpy as np
 import joblib
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
+
 
 app = Flask(__name__)
 
@@ -25,13 +23,8 @@ y = dataset['Production']
 
 l = list(X.columns)
 
-# Initialize feature array
-first = np.zeros((1, len(l)))
-
 def predict(season, crop, area, rainfall, temperature, pH, nitrogen):
-
-    first[:] = 0
-
+    first = np.zeros((1, len(l)))
     first[0][l.index('pH')] = pH
     first[0][l.index('Nitrogen(kg/ha)')] = nitrogen
     first[0][l.index('Area')] = area
@@ -53,7 +46,7 @@ def predict(season, crop, area, rainfall, temperature, pH, nitrogen):
 
 def generateGraph(season, crop, area, rainfall, temperature, pH, nitrogen):
 
-    plt.close('all')
+
 
     df = dataset2.loc[dataset2['Season'] == season]
     crops = df['Crop'].unique()
@@ -86,8 +79,17 @@ def result():
 
     if request.method == 'POST':
 
+        fields = ('area', 'rainfall', 'temperature', 'pH', 'nitrogen')
+        try:
+            values = [float(request.form[key]) for key in fields]
+        except ValueError:
+            return 'Enter numeric inputs.', 400
+        if not np.isfinite(values).all() or values[0] <= 0:
+            return 'Enter finite numbers and a positive area.', 400
         season = request.form['season']
         crop = request.form['crop']
+        if season not in dataset2['Season'].values or crop not in dataset2['Crop'].values:
+            return 'Unknown season or crop.', 400
 
         area = float(request.form['area']) / dataset2['Area'].max()
         rainfall = float(request.form['rainfall']) / dataset2['Rainfall'].max()
@@ -101,7 +103,9 @@ def result():
 
         O, P = generateGraph(season, crop, area, rainfall, temperature, pH, nitrogen)
 
-        m1, m2 = (list(t) for t in zip(*sorted(zip(P, O))))
+        ranked = sorted(zip(P, O))
+        m1 = [score for score, _ in ranked]
+        m2 = [label for _, label in ranked]
 
         if len(m1) >= 3:
             m1 = m1[-3:]
