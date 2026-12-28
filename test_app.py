@@ -20,7 +20,8 @@ class CropVistaTests(unittest.TestCase):
         self.assertEqual(home.status_code, 200)
         self.assertIn(b"/about", home.data)
         self.assertIn(b"select.js", home.data)
-        self.assertEqual(self.client.get("/static/assets/js/select.js").status_code, 200)
+        with self.client.get("/static/assets/js/select.js") as script:
+            self.assertEqual(script.status_code, 200)
         self.assertIn(b"About Crop Vista", self.client.get("/about").data)
 
     def test_prediction_uses_bundled_model(self):
